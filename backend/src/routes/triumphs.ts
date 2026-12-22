@@ -4,6 +4,7 @@ import { getCachedCatalog, setCachedCatalog, getManifestCheck, setManifestCheck 
 import { fetchManifestVersion, fetchTriumphCatalog } from '../services/bungie.js'
 import type { Triumph, NodeMeta } from '../data/mock.js'
 import { getRecordDetail } from '../services/recordDetail.js'
+import { resolveStringVariables } from '../services/stringVariables.js'
 
 const router = Router()
 
@@ -80,7 +81,7 @@ router.get('/', async (_req: Request, res: Response) => {
     const catalog = await getOrFetchCatalog()
     if (catalog) {
       log(`serving ${catalog.triumphs.length} triumphs`)
-      res.json(catalog.triumphs)
+      res.json(await resolveStringVariables(catalog.triumphs))
       return
     }
   } catch (err) {
@@ -88,7 +89,7 @@ router.get('/', async (_req: Request, res: Response) => {
     const cached = await getCachedCatalog<unknown>(CATALOG_KEY).catch(() => null)
     if (validCache(cached)) {
       log(`falling back to stale cache — ${cached.triumphs.length} triumphs`)
-      res.json(cached.triumphs)
+      res.json(await resolveStringVariables(cached.triumphs))
       return
     }
   }
@@ -98,7 +99,7 @@ router.get('/', async (_req: Request, res: Response) => {
   await setCachedCatalog(CATALOG_KEY, mockCatalog).catch((e) =>
     console.warn('[triumphs] Failed to store mock in cache:', (e as Error).message)
   )
-  res.json(TRIUMPHS)
+  res.json(await resolveStringVariables(TRIUMPHS))
 })
 
 router.get('/:id/detail', async (req: Request, res: Response) => {
@@ -109,7 +110,7 @@ router.get('/:id/detail', async (req: Request, res: Response) => {
   }
   try {
     const detail = await getRecordDetail(id)
-    res.json(detail ?? { id, objectives: [], intervals: [], rewards: [] })
+    res.json(detail ? await resolveStringVariables(detail) : { id, objectives: [], intervals: [], rewards: [] })
   } catch (err) {
     console.error('[triumphs] detail error:', (err as Error).message)
     res.status(502).json({ error: 'Failed to fetch record detail' })

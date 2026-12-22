@@ -12,6 +12,7 @@ import {
   fetchPlayerCompletedRecords,
   type ResolvedPlayer,
 } from './players.js'
+import { clearStringVariables, resolveStringVariables } from './stringVariables.js'
 
 const mockFetch = vi.mocked(fetchWithRetry)
 
@@ -236,6 +237,20 @@ describe('fetchPlayerProgress', () => {
     }))
     const progress = await fetchPlayerProgress(player)
     expect(progress['1'].completed).toBe(true)
+  })
+
+  it('collects the string variables of the profile and its characters', async () => {
+    clearStringVariables()
+    mockFetch.mockResolvedValue(jsonResponse({
+      Response: {
+        profileStringVariables: { data: { integerValuesByHash: { '1': 15, '2': 0 } } },
+        characterStringVariables: { data: { charA: { integerValuesByHash: { '1': 99, '2': 7 } } } },
+      },
+    }))
+    await fetchPlayerProgress(player)
+    expect(mockFetch.mock.calls[0][0]).toContain('components=900,1200')
+    expect(await resolveStringVariables('{var:1} / {var:2}')).toBe('15 / 7')
+    clearStringVariables()
   })
 
   it('handles missing profileRecords and characterRecords gracefully', async () => {
