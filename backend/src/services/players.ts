@@ -1,5 +1,6 @@
 import type { PlayerProgress } from '../data/mock.js'
 import { fetchWithRetry } from './fetchRetry.js'
+import { mergeVariables, rememberStringVariables, type StringVariables } from './stringVariables.js'
 
 const BASE_URL = 'https://www.bungie.net'
 
@@ -61,7 +62,7 @@ export async function resolvePlayer(config: PlayerConfig): Promise<ResolvedPlaye
 
 export async function fetchPlayerProgress(player: ResolvedPlayer): Promise<PlayerProgress> {
   const res = await fetchWithRetry(
-    `${BASE_URL}/Platform/Destiny2/${player.membershipType}/Profile/${player.membershipId}/?components=900`,
+    `${BASE_URL}/Platform/Destiny2/${player.membershipType}/Profile/${player.membershipId}/?components=900,1200`,
     { headers: { 'X-API-Key': process.env.BUNGIE_API_KEY! } }
   )
   if (!res.ok) throw new Error(`Profile fetch for ${player.name}: ${res.status}`)
@@ -76,8 +77,15 @@ export async function fetchPlayerProgress(player: ResolvedPlayer): Promise<Playe
     Response: {
       profileRecords?: { data?: { records?: Record<string, RecordEntry> } }
       characterRecords?: { data?: Record<string, { records?: Record<string, RecordEntry> }> }
+      profileStringVariables?: { data?: { integerValuesByHash?: StringVariables } }
+      characterStringVariables?: { data?: Record<string, { integerValuesByHash?: StringVariables }> }
     }
   }
+
+  await rememberStringVariables(player.name, mergeVariables([
+    json.Response.profileStringVariables?.data?.integerValuesByHash,
+    ...Object.values(json.Response.characterStringVariables?.data ?? {}).map(c => c.integerValuesByHash),
+  ]))
 
   const progress: PlayerProgress = {}
   const profileStates: Record<string, number> = {}

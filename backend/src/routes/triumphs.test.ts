@@ -53,6 +53,19 @@ describe('GET /api/triumphs', () => {
     await close()
   })
 
+  it('replaces {var:…} tokens in descriptions', async () => {
+    process.env.BUNGIE_API_KEY = 'key'
+    process.env.MONGODB_URL = 'mongodb://fake'
+    vi.mocked(cache.getManifestCheck).mockResolvedValueOnce(true)
+    vi.mocked(cache.getCachedCatalog)
+      .mockResolvedValueOnce({ version: '1.0.0', triumphs: [{ id: '1', descFr: 'en {var:42} minutes' }] })
+      .mockResolvedValueOnce({ Alice: { '42': 15 } })
+    const { port, close } = await startServer(buildApp())
+    const body = await (await fetch(`http://localhost:${port}/api/triumphs`)).json()
+    expect(body).toEqual([{ id: '1', descFr: 'en 15 minutes' }])
+    await close()
+  })
+
   it('serves from 30-min window cache when window is valid', async () => {
     process.env.BUNGIE_API_KEY = 'key'
     process.env.MONGODB_URL = 'mongodb://fake'

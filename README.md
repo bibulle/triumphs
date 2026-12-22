@@ -143,6 +143,10 @@ Quand `BUNGIE_API_KEY` et `MONGODB_URL` sont définis :
 4. Version inchangée → renouvelle le flag, sert le cache
 5. Nouvelle version → re-télécharge les 4 fichiers de définitions EN/FR (~plusieurs Mo), reconstruit le catalogue, met à jour le cache
 
+### Variables dans les textes Bungie
+
+Certaines descriptions contiennent des valeurs dynamiques (`{var:457790546}`), absentes du manifest. Elles sont lues dans le profil des joueurs (composant 1200) à chaque mise à jour de la progression, puis remplacées dans les réponses de l'API. Une valeur inconnue est affichée `?`.
+
 Variables d'environnement :
 
 | Variable | Requis | Description |
