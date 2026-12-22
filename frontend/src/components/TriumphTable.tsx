@@ -3,6 +3,8 @@ import type { Group, Triumph, Player, FilterState, NodeMeta, RecordProgress, Sor
 import type { Locale } from '../i18n';
 import { useLocale } from '../i18n';
 import CellEditor, { PrioMeter, FlagIcon } from './CellEditor';
+import ProgressMeter from './ProgressMeter';
+import { summarizeProgress } from '../recordProgress';
 import TriumphDetailModal from './TriumphDetail';
 import styles from './TriumphTable.module.css';
 
@@ -242,13 +244,10 @@ export default function TriumphTable({
                     </td>
                     {players.map((p, i) => {
                       const detail = progressDetailFor?.(p)?.[item.id];
-                      const objectives = detail?.objectives ?? [];
-                      const current = objectives.reduce((s, o) => s + o.current, 0);
-                      const total = objectives.reduce((s, o) => s + o.completionValue, 0);
-                      const allObjMet = total > 0 && current >= total;
-                      const done = checks[i] || !!detail?.completed || allObjMet;
+                      const summary = summarizeProgress(detail);
+                      const allMet = !!summary && summary.current >= summary.total;
+                      const done = checks[i] || !!detail?.completed || allMet;
                       const notRedeemed = done && detail?.redeemed === false;
-                      const hasProgress = !done && total > 0;
                       const lvl = prioLevel(p, item.id);
                       const fl = flagOf(p, item.id);
                       const isEditingThis = editing?.player === p && editing?.item.id === item.id;
@@ -265,13 +264,8 @@ export default function TriumphTable({
                                 role="img"
                                 aria-label={`${p} — ${primaryName} : ${notRedeemed ? (t.notRedeemed ?? 'complété, non réclamé') : t.done}`}
                               />
-                            ) : hasProgress ? (
-                              <span className={styles.progress} aria-label={`${p} — ${primaryName} : ${current}/${total}`}>
-                                <span className={styles.progressText}>{current}/{total}</span>
-                                <span className={styles.progressBar}>
-                                  <span className={styles.progressFill} style={{ width: `${Math.round(current / total * 100)}%` }} />
-                                </span>
-                              </span>
+                            ) : summary ? (
+                              <ProgressMeter summary={summary} label={`${p} — ${primaryName}`} />
                             ) : (
                               <span className={`${styles.status} ${styles.isTodo}`} role="img" aria-label={`${p} — ${primaryName} : ${t.todo}`} />
                             )}

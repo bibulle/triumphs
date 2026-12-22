@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MobileView from '../components/MobileView';
 import { DEFAULT_FILTER } from '../data';
-import type { Group, Triumph } from '../data';
+import type { Group, Triumph, RecordProgress } from '../data';
 
 const items: Triumph[] = [
   { id: 't0', section: 'triumphs', cat: 'Worlds', sub: 'Vistas', groupKey: 'triumphs|Worlds|Vistas', en: 'The Monument', fr: 'Le Monument', descEn: 'Desc EN', descFr: 'Desc FR' },
@@ -116,5 +116,18 @@ describe('MobileView', () => {
   it('returns null when no players', () => {
     const { container } = renderMobile({ players: [] });
     expect(container.innerHTML).toBe('');
+  });
+
+  it('shows the selected player\'s reached steps on a card', async () => {
+    const intervalObjectives = [
+      { current: 25, completionValue: 25 }, { current: 50, completionValue: 50 },
+      { current: 63, completionValue: 75 }, { current: 63, completionValue: 100 },
+    ];
+    renderMobile({
+      progressDetailFor: (p): Record<string, RecordProgress> => (p === 'Vincent' ? { t1: { completed: false, objectives: [], intervalObjectives } } : {}),
+    });
+    expect(screen.queryByText('2/4')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Vincent/i }));
+    expect(screen.getByRole('img', { name: 'Vincent — Conquérant : Paliers 2/4 (63/75)' })).toHaveTextContent('2/4');
   });
 });
