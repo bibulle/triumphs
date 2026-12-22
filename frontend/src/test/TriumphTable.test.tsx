@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TriumphTable from '../components/TriumphTable';
 import { GROUPS, DATA, DEFAULT_FILTER } from '../data';
-import type { FilterState } from '../data';
+import type { FilterState, RecordProgress } from '../data';
 
 const MOCK_PLAYERS = ['Bibullus', 'Vincent', 'Guiz']
 const progress: Record<string, Set<string>> = {
@@ -321,5 +321,20 @@ describe('TriumphTable — group allDone and filter behavior', () => {
     );
     const groupRow = container.querySelector('[class*="groupRow"]');
     expect(groupRow?.className).toMatch(/allDone/);
+  });
+
+  it('shows reached steps for a tiered triumph', () => {
+    const item = GROUPS[0].items[1];
+    const intervalObjectives = [
+      { current: 25, completionValue: 25 }, { current: 50, completionValue: 50 },
+      { current: 63, completionValue: 75 }, { current: 63, completionValue: 100 },
+    ];
+    renderTable({
+      progressFor: () => new Set(),
+      progressDetailFor: (p): Record<string, RecordProgress> => (p === 'Vincent' ? { [item.id]: { completed: false, objectives: [], intervalObjectives } } : {}),
+    });
+    const meter = screen.getByRole('img', { name: `Vincent — ${item.fr} : Paliers 2/4 (63/75)` });
+    expect(meter).toHaveTextContent('2/4');
+    expect(meter).toHaveAttribute('title', '63/75');
   });
 });

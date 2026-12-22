@@ -162,6 +162,7 @@ Variables d'environnement :
   - En-têtes joueurs sticky, titre sticky, groupes pliables par section active
   - Color-coding par catégorie
   - Pastille ✓ par joueur, ligne dorée `allDone` + badge COMPLET
+  - Progression dans chaque cellule : somme des objectifs (`3/12`) ou, pour un triomphe à paliers, nombre de paliers atteints (`2/4`) avec une barre d'un segment par palier (points vers le prochain palier au survol)
   - Groupe marqué et masqué quand tous ses triomphes sont terminés ("Masquer terminés")
 - **Priorités & flags par joueur** : clic sur une cellule joueur ouvre un mini-éditeur (popover fixe) permettant de définir une priorité (0/1/2/3 → aucune/basse/moyenne/haute) et un statut personnel (besoin des autres / faisable seul / abandonné). Persistés en MongoDB via `PUT /api/annotations/:player`.
   - **Prio globale** : moyenne des prios joueurs, buckétée en 3 niveaux (seuils 1.5 / 2.5), affichée à droite de chaque triomphe avec le pire flag collectif
@@ -175,7 +176,7 @@ Variables d'environnement :
   - **Sélecteur de joueur** : barre sticky pour choisir le joueur actif ou passer en mode « Comparer » (4 mini-pastilles par carte)
   - **Résumé joueur** : fraction et barre de progression globale du joueur sélectionné
   - **En-têtes de catégorie** : regroupement par catégorie (Mondes, Histoires, Combat…) avec icône et fraction
-  - **Cartes** : titre + sous-groupe + indicateurs prio/flag + pastille statut ; fond doré pour les triomphes `allDone`
+  - **Cartes** : titre + sous-groupe + indicateurs prio/flag + pastille statut ou progression du joueur sélectionné ; fond doré pour les triomphes `allDone`
   - **Feuille de détail** (bottom sheet) : tap sur une carte → sous-groupe, titre (FR/EN), description, grille 2 colonnes des joueurs (statut + prio + flag). Fermeture par clic hors feuille ou Échap
   - **Filtres en bottom sheet** : le popover de filtre passe en `position:fixed` bas d'écran sur mobile
   - Topbar compacte : onglets en scroll horizontal, drapeaux réduits, hero condensé (classement masqué)

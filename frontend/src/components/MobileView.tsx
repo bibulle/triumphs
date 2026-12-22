@@ -2,6 +2,8 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 import type { Group, Triumph, Player, FilterState, NodeMeta, RecordProgress, SortState, Annotations, PrioLevel, GlobalPrio, FlagKey } from '../data';
 import { useLocale } from '../i18n';
 import { PrioMeter, FlagIcon } from './CellEditor';
+import ProgressMeter from './ProgressMeter';
+import { summarizeProgress } from '../recordProgress';
 import { TriumphObjectives } from './TriumphDetail';
 import styles from './MobileView.module.css';
 
@@ -202,10 +204,8 @@ export default function MobileView({
     if (progressFor(player).has(item.id)) return true;
     const detail = progressDetailFor?.(player)?.[item.id];
     if (detail?.completed) return true;
-    const objectives = detail?.objectives ?? [];
-    const current = objectives.reduce((s, o) => s + o.current, 0);
-    const totalObj = objectives.reduce((s, o) => s + o.completionValue, 0);
-    return totalObj > 0 && current >= totalObj;
+    const summary = summarizeProgress(detail);
+    return !!summary && summary.current >= summary.total;
   };
 
   const allDone = (item: Triumph) => players.length > 0 && players.every(p => isDone(item, p));
@@ -280,6 +280,9 @@ export default function MobileView({
                   const pl = !compareMode ? prioLevel(activePlayer, item.id) : 0 as PrioLevel;
                   const fl = !compareMode ? flagOf(activePlayer, item.id) : null;
                   const done = !compareMode ? isDone(item, activePlayer) : false;
+                  const summary = !compareMode && !done
+                    ? summarizeProgress(progressDetailFor?.(activePlayer)?.[item.id])
+                    : null;
 
                   return (
                     <button
@@ -296,9 +299,13 @@ export default function MobileView({
                           <>
                             {(pl > 0 || gp > 0) && <PrioMeter level={pl > 0 ? pl : gp} />}
                             {fl && <FlagIcon flagKey={fl} />}
-                            <span className={`${styles.mstatus} ${done ? styles.mstatusDone : styles.mstatusTodo}`}>
-                              {done && <span className={styles.mstatusCheck}>✓</span>}
-                            </span>
+                            {summary ? (
+                              <ProgressMeter summary={summary} label={`${activePlayer} — ${primaryName}`} />
+                            ) : (
+                              <span className={`${styles.mstatus} ${done ? styles.mstatusDone : styles.mstatusTodo}`}>
+                                {done && <span className={styles.mstatusCheck}>✓</span>}
+                              </span>
+                            )}
                           </>
                         ) : (
                           <div className={styles.mcompare}>
